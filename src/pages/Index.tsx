@@ -13,8 +13,9 @@ import { FAQ } from "@/components/FAQ";
 import { Footer } from "@/components/Footer";
 import { FeatureCard } from "@/components/FeatureCard";
 
-const ROBOFLOW_API_KEY = "MjbWNTPIJJkZrHJOseFr";
-const ROBOFLOW_MODEL = "fire-detection-g9ebb/8";
+const ROBOFLOW_API_KEY = import.meta.env.VITE_ROBOFLOW_API_KEY as string | undefined;
+const ROBOFLOW_MODEL =
+  (import.meta.env.VITE_ROBOFLOW_MODEL as string | undefined) ?? "fire-detection-g9ebb/8";
 
 const Index = () => {
   const [image, setImage] = useState<File | null>(null);
@@ -58,6 +59,10 @@ const Index = () => {
 
     setIsLoading(true);
     try {
+      if (!ROBOFLOW_API_KEY) {
+        throw new Error("Missing VITE_ROBOFLOW_API_KEY. Copy .env.example to .env and add your key.");
+      }
+
       // Get base64 image without the data URL prefix
       const base64Image = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
@@ -86,7 +91,6 @@ const Index = () => {
       }
 
       const result = await response.json();
-      console.log('Detection result:', result); // Added for debugging
       setDetectionResult(result);
       
       toast({
