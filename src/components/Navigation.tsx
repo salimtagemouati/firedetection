@@ -6,10 +6,9 @@ export const Navigation = () => {
   const [isOpen, setIsOpen] = useState(false);
 
   const navItems = [
-    { label: "About", href: "#about" },
-    { label: "How It Works", href: "#how-it-works" },
-    { label: "Features", href: "#features" },
-    { label: "Contact", href: "#contact" },
+    { label: "Results", href: "#results" },
+    { label: "How it works", href: "#how-it-works" },
+    { label: "FAQ", href: "#faq" },
   ];
 
   return (
@@ -18,7 +17,7 @@ export const Navigation = () => {
         <div className="flex items-center justify-between h-16">
           <div className="flex items-center">
             <a href="/" className="text-white font-semibold text-lg">
-              FireWatch AI
+              Fire detection
             </a>
           </div>
 
@@ -42,6 +41,8 @@ export const Navigation = () => {
             <Button
               variant="ghost"
               size="icon"
+              aria-label="Navigation menu"
+              aria-expanded={isOpen}
               onClick={() => setIsOpen(!isOpen)}
               className="text-slate-300 hover:text-white"
             >

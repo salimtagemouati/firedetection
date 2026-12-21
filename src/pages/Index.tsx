@@ -3,12 +3,12 @@ import { Upload, Flame, Camera, Shield, Leaf, ArrowRight, UploadCloud, RefreshCw
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useToast } from "@/components/ui/use-toast";
+import { predictionsFrom, type Prediction } from "@/lib/predictions";
 import { ImagePreview } from "@/components/ImagePreview";
 import { DetectionResults } from "@/components/DetectionResults";
 import { TrainingDatasetInfo } from "@/components/TrainingDatasetInfo";
 import { Navigation } from "@/components/Navigation";
 import { LoadingSpinner } from "@/components/LoadingSpinner";
-import { PerformanceChart } from "@/components/PerformanceChart";
 import { FAQ } from "@/components/FAQ";
 import { Footer } from "@/components/Footer";
 import { FeatureCard } from "@/components/FeatureCard";
@@ -21,12 +21,13 @@ const Index = () => {
   const [image, setImage] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [detectionResult, setDetectionResult] = useState<any>(null);
+  const [detectionResult, setDetectionResult] = useState<{ predictions: Prediction[] } | null>(null);
   const { toast } = useToast();
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
+    e.target.value = "";
+    if (file && !isLoading) {
       if (file.size > 5 * 1024 * 1024) {
         toast({
           variant: "destructive",
@@ -36,7 +37,7 @@ const Index = () => {
         return;
       }
 
-      if (!file.type.startsWith('image/')) {
+      if (!["image/jpeg", "image/png"].includes(file.type)) {
         toast({
           variant: "destructive",
           title: "Invalid file type",
@@ -44,41 +45,46 @@ const Index = () => {
         });
         return;
       }
-      
-      setImage(file);
+
+      setDetectionResult(null);
+      setPreview(null);
+      setImage(null);
+      setIsLoading(true);
       const reader = new FileReader();
-      reader.onloadend = () => {
-        setPreview(reader.result as string);
+      const fail = () => {
+        setIsLoading(false);
+        toast({variant:"destructive", title:"Could not open this image"});
+      };
+      reader.onerror = fail;
+      reader.onload = () => {
+        const decoded = new Image();
+        decoded.onerror = fail;
+        decoded.onload = () => {
+          setImage(file);
+          setPreview(decoded.src);
+          setIsLoading(false);
+        };
+        decoded.src = String(reader.result);
       };
       reader.readAsDataURL(file);
     }
   };
 
   const handleSubmit = async () => {
-    if (!image) return;
-
+    if (!image || !preview || isLoading) return;
+    if (!ROBOFLOW_API_KEY) {
+      toast({title: "Preview only", description: "Set VITE_ROBOFLOW_API_KEY locally and restart the development server to analyze an image."});
+      return;
+    }
     setIsLoading(true);
+    setDetectionResult(null);
     try {
-      if (!ROBOFLOW_API_KEY) {
-        throw new Error("Missing VITE_ROBOFLOW_API_KEY. Copy .env.example to .env and add your key.");
-      }
-
-      // Get base64 image without the data URL prefix
-      const base64Image = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onloadend = () => {
-          const base64 = reader.result?.toString().split(',')[1];
-          if (base64) resolve(base64);
-          else reject(new Error('Failed to convert image'));
-        };
-        reader.onerror = reject;
-        reader.readAsDataURL(image);
-      });
-
+      const base64Image = preview.split(",")[1];
       const response = await fetch(
         `https://detect.roboflow.com/${ROBOFLOW_MODEL}?api_key=${ROBOFLOW_API_KEY}`,
         {
           method: "POST",
+          signal: AbortSignal.timeout(30000),
           body: base64Image,
           headers: {
             "Content-Type": "application/x-www-form-urlencoded"
@@ -90,15 +96,14 @@ const Index = () => {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
 
-      const result = await response.json();
+      const result = { predictions: predictionsFrom(await response.json()) };
       setDetectionResult(result);
-      
+
       toast({
         title: "Detection Complete",
         description: `Found ${result.predictions?.length || 0} potential fire instances`,
       });
-    } catch (error) {
-      console.error("Detection error:", error);
+    } catch {
       toast({
         variant: "destructive",
         title: "Error",
@@ -118,22 +123,22 @@ const Index = () => {
   const features = [
     {
       icon: Camera,
-      title: "Real-time Detection",
-      description: "Instant fire detection with high accuracy across various environments",
+      title: "Image preview",
+      description: "Check the selected file locally before sending it.",
       iconColor: "text-purple-500",
       bgColor: "bg-purple-500/10"
     },
     {
       icon: Shield,
-      title: "Advanced AI Model",
-      description: "Powered by YOLOv8 architecture trained on extensive fire datasets",
+      title: "Hosted inference",
+      description: "Analyze Image sends the photo to Roboflow for YOLOv8 inference.",
       iconColor: "text-blue-500",
       bgColor: "bg-blue-500/10"
     },
     {
       icon: Leaf,
-      title: "Environmental Impact",
-      description: "Early detection helps prevent environmental damage and protect ecosystems",
+      title: "Review predictions",
+      description: "Compare each highlighted region with the class and confidence below it.",
       iconColor: "text-green-500",
       bgColor: "bg-green-500/10"
     }
@@ -149,10 +154,10 @@ const Index = () => {
             <Flame className="w-12 h-12 text-purple-500" />
           </div>
           <h1 className="text-4xl md:text-6xl font-bold tracking-tighter text-white max-w-4xl mx-auto leading-tight">
-            Intelligent Fire Detection System
+            Fire detection with YOLOv8
           </h1>
           <p className="text-lg md:text-xl text-slate-300 max-w-2xl mx-auto">
-            Protecting environments with advanced AI technology. Upload images to detect fire and smoke with high precision.
+            Preview a photo locally. Analyze Image sends it to Roboflow. Use only images you have permission to share.
           </p>
         </div>
 
@@ -164,17 +169,19 @@ const Index = () => {
               <div className="flex items-center justify-center w-full">
                 <label
                   htmlFor="image-upload"
-                  className="flex flex-col items-center justify-center w-full h-64 border-2 border-dashed border-slate-600 rounded-lg cursor-pointer hover:border-purple-500 transition-colors bg-slate-800/50"
+                  className="flex flex-col items-center justify-center w-full h-64 border-2 border-dashed border-slate-600 rounded-lg cursor-pointer focus-within:ring-2 focus-within:ring-white hover:border-purple-500 transition-colors bg-slate-800/50"
                 >
-                  <ImagePreview 
-                    preview={preview} 
-                    predictions={detectionResult?.predictions} 
+                  <ImagePreview
+                    preview={preview}
+                    predictions={detectionResult?.predictions ?? null}
                   />
                   <input
                     id="image-upload"
                     type="file"
-                    className="hidden"
-                    accept="image/*"
+                    className="sr-only"
+                    aria-label="Choose an image"
+                    disabled={isLoading}
+                    accept="image/png,image/jpeg"
                     onChange={handleImageUpload}
                   />
                 </label>
@@ -200,6 +207,7 @@ const Index = () => {
                 </Button>
                 {(preview || detectionResult) && (
                   <Button
+                    disabled={isLoading}
                     onClick={handleReset}
                     variant="outline"
                     className="flex-1 border-slate-600 text-slate-300 hover:bg-slate-700 transition-colors"
@@ -209,19 +217,19 @@ const Index = () => {
                 )}
               </div>
 
-              <DetectionResults predictions={detectionResult?.predictions} />
+              <DetectionResults predictions={detectionResult?.predictions ?? null} />
             </div>
           </Card>
 
           <div className="space-y-8">
             <TrainingDatasetInfo />
-            <PerformanceChart />
+
           </div>
         </div>
 
         {/* Features Section */}
-        <div className="mt-20">
-          <h2 className="text-3xl font-bold text-white text-center mb-12">Key Features</h2>
+        <div id="how-it-works" className="mt-20 scroll-mt-20">
+          <h2 className="text-3xl font-bold text-white text-center mb-12">How it works</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {features.map((feature, index) => (
               <FeatureCard key={index} {...feature} />
