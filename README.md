@@ -2,13 +2,16 @@
 
 A web interface for my computer science capstone at Al Akhawayn University: upload a photo, and a YOLOv8 fire detector returns the fire regions it finds, drawn as bounding boxes with confidence scores.
 
+![Upload interface and reported capstone results](docs/preview.png)
+
 ## Quick start
 
 ```bash
 git clone https://github.com/salimtagemouati/firedetection.git
 cd firedetection
 npm ci
-cp .env.example .env   # then add your Roboflow API key
+# Optional for hosted inference only
+cp .env.example .env   # set your own Roboflow API key locally
 npm run dev
 ```
 
@@ -42,7 +45,7 @@ Training notebooks, model weights and the inference API are not in this reposito
 
 ## Stack
 
-React 18 · TypeScript · Vite · Tailwind CSS · shadcn/ui · Recharts · Roboflow hosted inference
+React 18 · TypeScript · Vite · Tailwind CSS · shadcn/ui · Roboflow hosted inference
 
 ## Project structure
 
@@ -52,13 +55,13 @@ src/
 ├── components/ImagePreview.tsx     # Draws bounding boxes over the image
 ├── components/DetectionResults.tsx # Class and confidence per detection
 ├── components/TrainingDatasetInfo.tsx
-├── components/PerformanceChart.tsx
+├── lib/predictions.ts
 └── components/ui/                  # shadcn/ui primitives
 ```
 
 ## Tests
 
-Run `npm run lint` and `npm run build`. There is no automated test script. For a manual check, preview an image before submitting it to Roboflow.
+Run `npm run lint` and `npm run build`. Run `npm test` with Node.js 22.13 or later to check prediction parsing and overlay coordinates without an API key. For a manual check, preview an image before submitting it to Roboflow.
 
 ## What's next
 
