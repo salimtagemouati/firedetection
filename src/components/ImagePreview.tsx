@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { Upload } from "lucide-react";
 
-interface Prediction {
+export interface Prediction {
   x: number;
   y: number;
   width: number;

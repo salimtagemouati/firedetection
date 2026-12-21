@@ -3,7 +3,7 @@ import { Upload, Flame, Camera, Shield, Leaf, ArrowRight, UploadCloud, RefreshCw
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useToast } from "@/components/ui/use-toast";
-import { ImagePreview } from "@/components/ImagePreview";
+import { ImagePreview, type Prediction } from "@/components/ImagePreview";
 import { DetectionResults } from "@/components/DetectionResults";
 import { TrainingDatasetInfo } from "@/components/TrainingDatasetInfo";
 import { Navigation } from "@/components/Navigation";
@@ -21,7 +21,7 @@ const Index = () => {
   const [image, setImage] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [detectionResult, setDetectionResult] = useState<any>(null);
+  const [detectionResult, setDetectionResult] = useState<{ predictions: Prediction[] } | null>(null);
   const { toast } = useToast();
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -168,7 +168,7 @@ const Index = () => {
                 >
                   <ImagePreview 
                     preview={preview} 
-                    predictions={detectionResult?.predictions} 
+                    predictions={detectionResult?.predictions ?? null}
                   />
                   <input
                     id="image-upload"
@@ -209,7 +209,7 @@ const Index = () => {
                 )}
               </div>
 
-              <DetectionResults predictions={detectionResult?.predictions} />
+              <DetectionResults predictions={detectionResult?.predictions ?? null} />
             </div>
           </Card>
 

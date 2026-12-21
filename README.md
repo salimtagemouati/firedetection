@@ -1,14 +1,22 @@
-# 🔥 Fire Detection: YOLOv8 Capstone
-
-[![React](https://img.shields.io/badge/React-20232A?logo=react&logoColor=61DAFB)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![YOLOv8](https://img.shields.io/badge/YOLOv8-Ultralytics-00FFFF)](https://github.com/ultralytics/ultralytics)
-[![Roboflow](https://img.shields.io/badge/Inference-Roboflow-6706CE)](https://roboflow.com/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+# Fire Detection: YOLOv8 Capstone
 
 A web interface for my computer science capstone at Al Akhawayn University: upload a photo, and a YOLOv8 fire detector returns the fire regions it finds, drawn as bounding boxes with confidence scores.
 
-## The capstone in brief
+## Quick start
+
+```bash
+git clone https://github.com/salimtagemouati/firedetection.git
+cd firedetection
+npm ci
+cp .env.example .env   # then add your Roboflow API key
+npm run dev
+```
+
+Open the address Vite prints (usually http://localhost:8080).
+
+> **Note:** `VITE_*` variables are bundled into the browser build. For a public deployment, send images through a small backend that holds the key instead of calling Roboflow from the browser.
+
+## Results
 
 The project took a YOLOv8 detector from dataset preparation through four training iterations to this interface.
 
@@ -22,7 +30,7 @@ The project took a YOLOv8 detector from dataset preparation through four trainin
 
 Recall is the weak point: the model misses some fire regions, which is the main thing to improve next (see [What's next](#whats-next)).
 
-## What this repository contains
+## What it does
 
 This repo is the **front end** only.
 
@@ -32,23 +40,9 @@ This repo is the **front end** only.
 
 Training notebooks, model weights and the inference API are not in this repository.
 
-## Tech stack
+## Stack
 
 React 18 · TypeScript · Vite · Tailwind CSS · shadcn/ui · Recharts · Roboflow hosted inference
-
-## Run it locally
-
-```bash
-git clone https://github.com/salimtagemouati/firedetection.git
-cd firedetection
-npm install
-cp .env.example .env   # then add your Roboflow API key
-npm run dev
-```
-
-Open the address Vite prints (usually http://localhost:8080).
-
-> **Note:** `VITE_*` variables are bundled into the browser build. For a public deployment, send images through a small backend that holds the key instead of calling Roboflow from the browser.
 
 ## Project structure
 
@@ -61,6 +55,10 @@ src/
 ├── components/PerformanceChart.tsx
 └── components/ui/                  # shadcn/ui primitives
 ```
+
+## Tests
+
+Run `npm run lint` and `npm run build`. There is no automated test script. For a manual check, preview an image before submitting it to Roboflow.
 
 ## What's next
 
